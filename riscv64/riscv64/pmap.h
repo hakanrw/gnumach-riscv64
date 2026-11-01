@@ -129,6 +129,7 @@ extern vm_offset_t kernel_virtual_end;
 struct dtb_node;
 extern void pmap_discover_physical_memory(struct dtb_node *node);
 extern void pmap_bootstrap(void);
+extern void pmap_bootstrap_high(void);
 
 extern pmap_mapwindow_t *pmap_get_mapwindow(pt_entry_t entry);
 extern void pmap_put_mapwindow(pmap_mapwindow_t *map);

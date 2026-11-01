@@ -54,11 +54,35 @@ _start:
 	mv	fp, zero
 
 	/* OpenSBI leaves the hart ID in a0 and the DTB address in a1.  */
-	call	EXT(c_boot_entry)
+4:	call	EXT(c_boot_entry)
 
-	/* c_boot_entry is not expected to return once bootstrap advances.  */
-4:	wfi
-	j	4b
+	/* Load and jump to high address memory.  */
+	la	t0, _start_hi_addr
+	ld	t0, 0(t0)
+	jr	t0
+
+	.balign 8
+_start_hi_addr:
+	.dword _start_hi
+_start_hi:
+	/* Reload high address alias of SP.  */
+	la	sp, boot_stack_top
+	andi	sp, sp, -16
+	mv	fp, zero
+
+	/* Reinitialize the global pointer without linker relaxation.  */
+	.option push
+	.option norelax
+5:	auipc	gp, %pcrel_hi(_edata)
+	addi	gp, gp, %pcrel_lo(5b)
+	.option pop
+
+	call	EXT(pmap_bootstrap_high)
+	call	EXT(setup_main)
+
+	/* setup_main is not expected to return once bootstrap advances.  */
+6:	wfi
+	j	6b
 	.size	_start, . - _start
 
 	/* Temporary stack used until the VM system allocates kernel stacks.  */

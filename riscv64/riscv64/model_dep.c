@@ -200,7 +200,7 @@ early_dtb_walk(void)
 	dtb_for_each_child (node, node) {
 		if (!strcmp(node.name, "chosen") || !strncmp(node.name, "chosen@", 7)) {
 			prop = dtb_node_find_prop(&node, "bootargs");
-			if (!DTB_IS_SENTINEL(prop))
+			if (!DTB_IS_SENTINEL(prop) && ((const char *) prop.data)[0])
 				kernel_cmdline = (const char *) prop.data;
 			continue;
 		}
@@ -233,7 +233,11 @@ c_boot_entry(unsigned long hart_id, dtb_t dtb)
 	early_dtb_walk();
 	pmap_bootstrap();
 
-	setup_main();
+	kr = dtb_load((dtb_t) phystokv(dtb));
+	assert(kr == KERN_SUCCESS);
+
+	if (kernel_cmdline[0])
+		kernel_cmdline = (char *)phystokv(kernel_cmdline);
 }
 
 #include <mach/vm_prot.h>

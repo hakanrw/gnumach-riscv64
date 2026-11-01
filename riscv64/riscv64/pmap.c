@@ -32,6 +32,8 @@ pmap_t kernel_pmap;
 
 vm_offset_t kernel_virtual_start;
 vm_offset_t kernel_virtual_end;
+vm_offset_t kernel_phys_start;
+vm_offset_t kernel_phys_end;
 
 /* Largest usable RAM region reported by the device tree.  */
 static phys_addr_t phys_mem_start;
@@ -281,7 +283,6 @@ void
 pmap_bootstrap(void)
 {
 	pt_entry_t *root, *l1_kernel;
-	vm_offset_t kernel_phys_start, kernel_phys_end;
 	vm_offset_t phys_mem_end, direct_map_start, va;
 	phys_addr_t pa;
 	unsigned int i, num_kernel_pages, num_giga_pages;
@@ -352,15 +353,11 @@ pmap_bootstrap(void)
 	 *	Temporary identity maps for the pre-paging window: the
 	 *	running text, bootstrap stack, DTB and early console still
 	 *	use physical addresses right after satp is enabled.  The
-	 *	kernel image is covered by its containing 1GiB region; the
-	 *	UART MMIO range used by the console is in the 0..1GiB
-	 *	region.  TODO: take the UART range from the device tree.
+	 *	kernel image is covered by its containing 1GiB region.
 	 */
 	root[lin2vpn2(kernel_phys_start)] =
 		pa_to_pte((phys_addr_t) trunc_l2(kernel_phys_start))
 		| RISCV_PTE_LEAF_RWX;
-	root[lin2vpn2(0x10000000UL)] =
-		pa_to_pte((phys_addr_t) 0) | RISCV_PTE_LEAF_RWX;
 
 	/* Activate Sv39.  */
 	satp_write(satp_sv39((phys_addr_t) root));
@@ -384,6 +381,19 @@ pmap_bootstrap(void)
 	 *	to the VM subsystem.
 	 */
 	vm_page_load_heap(VM_PAGE_SEG_DMA, heap_start, heap_end);
+}
+
+void
+pmap_bootstrap_high(void)
+{
+	/*
+	 *	We are in higher half memory now. Update stale physical
+	 *	addresses. Then, remove the identity mapping of the
+	 *	kernel.
+	 */
+	kernel_pmap = &kernel_pmap_store;
+	kernel_pmap->root_table[lin2vpn2(kernel_phys_start)] = 0;
+	sfence_vma();
 }
 
 void
