@@ -123,6 +123,8 @@ extern void linux_init(void);
  */
 void machine_init(void)
 {
+	cninit();
+	printf("%s\n", version);
 	/* TODO: implement */
 }
 
@@ -231,8 +233,7 @@ c_boot_entry(unsigned long hart_id, dtb_t dtb)
 	early_dtb_walk();
 	pmap_bootstrap();
 
-	cninit();
-	printf("%s\n", version);
+	setup_main();
 }
 
 #include <mach/vm_prot.h>

@@ -27,6 +27,9 @@
 #include <kern/printf.h>
 #include <mach/std_types.h>
 
+#include <vm/pmap.h>
+#include <vm/vm_kern.h>
+
 #include <chips/busses.h>
 #include <device/conf.h>
 #include <device/cons.h>
@@ -57,6 +60,7 @@ static struct bus_device *ns16550_cndev;
 #define NS16550_LSR	5	/* Line Status Register */
 #define NS16550_MSR	6	/* Modem Status Register */
 #define NS16550_SCR	7	/* Scratch Register */
+#define NS16550_REG_COUNT	8
 
 /* LSR bits */
 #define LSR_DR		(1 << 0)	/* Data Ready */
@@ -135,6 +139,7 @@ ns16550_config_valid(const struct bus_device *dev, int noisy)
 {
 	const struct ns16550_config *config = NS16550_CONF(dev->sysdep);
 	uint64_t denominator, divisor;
+	vm_offset_t address = dev->address ? dev->address : dev->phys_address;
 
 	if (config == NULL) {
 		if (noisy)
@@ -165,10 +170,10 @@ ns16550_config_valid(const struct bus_device *dev, int noisy)
 		return 0;
 	}
 
-	if (dev->address & (config->reg_io_width - 1)) {
+	if (address & (config->reg_io_width - 1)) {
 		if (noisy)
 			printf("nsuart%d: unaligned register address %zx\n",
-			       dev->unit, dev->address);
+			       dev->unit, address);
 		return 0;
 	}
 
@@ -201,6 +206,7 @@ ns16550_probe_general(struct bus_device *dev, int noisy)
 	uint8_t saved;
 	int present = 0;
 	int unit = dev->unit;
+	const struct ns16550_config *config = NS16550_CONF(dev->sysdep);
 
 	if (unit < 0 || unit >= NNS16550) {
 		if (noisy)
@@ -208,14 +214,25 @@ ns16550_probe_general(struct bus_device *dev, int noisy)
 		return 0;
 	}
 
-	if (dev->address == 0) {
-		if (noisy)
-			printf("nsuart%d: no register address\n", unit);
-		return 0;
-	}
-
 	if (!ns16550_config_valid(dev, noisy))
 		return 0;
+
+	if (dev->address == 0) {
+		vm_offset_t virt;
+		kern_return_t kr;
+		vm_size_t dev_phys_size = ((vm_size_t)(NS16550_REG_COUNT - 1)
+					  << config->reg_shift)
+					 + config->reg_io_width;
+		phys_addr_t start = trunc_page(dev->phys_address);
+		phys_addr_t end = round_page(dev->phys_address + dev_phys_size);
+
+		kr = kmem_valloc(kernel_map, &virt, end - start);
+		if (kr != KERN_SUCCESS)
+			return 0;
+
+		pmap_map_bd(virt, start, end, VM_PROT_READ | VM_PROT_WRITE);
+		dev->address = virt + (dev->phys_address - start);
+	}
 
 	saved = ns16550_reg_read(dev, NS16550_SCR);
 

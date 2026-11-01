@@ -68,7 +68,7 @@ struct	bus_device	bus_device_init[] = {
      adaptor alive ctlr slave flags *mi       *next  sysdep sysdep */
 
 #if NNS16550 > 0
-  {&ns16550_driver, "nsuart", 0, ns16550_intr, NS16550_BASE, 0, NS16550_BASE,
+  {&ns16550_driver, "nsuart", 0, ns16550_intr, 0, 0, NS16550_BASE,
      '?',    0,   -1,    -1,    0,   0,        0,         (vm_offset_t)&nsuart0_config, 0},
 #endif /* NNS16550 */
   {0}

@@ -24,6 +24,9 @@
 #include <vm/pmap.h>
 #include <vm/vm_page.h>
 
+typedef void (*pmap_leaf_fn)(vm_offset_t va, pt_entry_t *pte,
+                             void *arg);
+
 static struct pmap kernel_pmap_store;
 pmap_t kernel_pmap;
 
@@ -60,7 +63,158 @@ pmap_exclude_from_bootstrap_heap(phys_addr_t start, phys_addr_t end)
 		heap_start = upper_start;
 
 	if (heap_start >= heap_end)
-		panic("No physical memory available for bootstrap");
+		panic("pmap: no physical memory available for bootstrap");
+}
+
+typedef enum {
+	NO_CREATE,
+	BOOT_ALLOC,
+	PAGE_GRAB
+} pmap_create_flag_t;
+
+static void
+pmap_create_table_and_link(pmap_create_flag_t create, pt_entry_t *entry)
+{
+	phys_addr_t pa;
+	vm_page_t page;
+
+	if (create == NO_CREATE)
+		panic("pmap: pmap_create_table_and_link called with NO_CREATE");
+
+	/* Create page table */
+	if (create == PAGE_GRAB) {
+		page = vm_page_grab(VM_PAGE_DIRECTMAP);
+		if (page == VM_PAGE_NULL)
+			panic("pmap: cannot allocate page table");
+		pa = page->phys_addr;
+	}
+	else
+		pa = vm_page_bootalloc(PAGE_SIZE);
+
+	memset((void *) phystokv(pa), 0, PAGE_SIZE);
+
+	/* Link the table into entry */
+	*entry = pa_to_pte(pa) | RISCV_PTE_V;
+}
+
+/*
+ *	Simple PTE walking routine below. Only works with
+ *	VPN0-level 4KiB page mappings.
+ *
+ *	When create is BOOT_ALLOC/PAGE_GRAB, missing intermediate
+ *	page tables are allocated as necessary to reach the VPN0 PTE.
+ *
+ *	When create is NO_CREATE, missing intermediate page tables
+ *	are not allocated. Instead, visit is called with a NULL
+ *	PTE pointer for each affected virtual page.
+ *
+ *	For both cases, the routine expects there to not be
+ *	any leaf PTEs at VPN2/1 levels. If so, it will panic.
+ *
+ *	TODO: For megapage and gigapage mappings, the implementation
+ *	must be changed to accommodate extended behaviour,
+ *	and the new contract should be documented here.
+ */
+static void
+pmap_walk_range(pmap_t pmap, vm_offset_t virt, vm_offset_t vend,
+                pmap_create_flag_t create, pmap_leaf_fn visit, void *arg)
+{
+	unsigned int i, page_start, page_end;
+
+	if ((virt & PAGE_MASK) || (vend & PAGE_MASK))
+		panic("pmap: attempted unaligned walk");
+
+	if (vend < virt)
+		panic("pmap: invalid walk range");
+
+	if (virt == vend)
+		return;
+
+	vend--; /* Implementation is inclusive. */
+
+	/* Obtain VPN2:VPN1:VPN0 value from x:VPN2:VPN1:VPN0:page_offset */
+	page_start = (virt >> RISCV_VPN0_SHIFT) & ((1 << 27) - 1);
+	page_end = (vend >> RISCV_VPN0_SHIFT) & ((1 << 27) - 1);
+
+	for (i = page_start; i <= page_end; i++) {
+		pt_entry_t *ppage = NULL;
+		vm_offset_t va;
+
+		/*
+		 *	Walk the intermediate page tables. A missing
+		 *	table will terminate the walk when create is NO_CREATE.
+		 */
+		do {
+			pt_entry_t *tmp = &pmap->root_table[i >> 18];
+
+			if (RISCV_PTE_IS_LEAF(*tmp))
+				panic("pmap: leaf PTE reached at VPN2");
+
+			/* L1 page table is missing */
+			if (!(*tmp & RISCV_PTE_V)) {
+				if (create == NO_CREATE)
+					break;
+
+				/* Create L1 page table and link */
+				pmap_create_table_and_link(create, tmp);
+			}
+
+			tmp = (pt_entry_t *) phystokv(pte_to_pa(*tmp));
+			tmp = &tmp[(i >> RISCV_VPN_BITS) & RISCV_VPN_MASK];
+
+			if (RISCV_PTE_IS_LEAF(*tmp))
+				panic("pmap: leaf PTE reached at VPN1");
+
+			/* L0 page table is missing */
+			if (!(*tmp & RISCV_PTE_V)) {
+				if (create == NO_CREATE)
+					break;
+
+				/* Create L0 page table and link */
+				pmap_create_table_and_link(create, tmp);
+			}
+
+			tmp = (pt_entry_t *) phystokv(pte_to_pa(*tmp));
+			ppage = &tmp[i & RISCV_VPN_MASK];
+		} while (false);
+
+		va = virt + ((vm_offset_t)(i - page_start) << PAGE_SHIFT);
+		visit(va, ppage, arg);
+	}
+}
+
+static void
+pmap_get_leaf_walk(vm_offset_t va, pt_entry_t *pte, void *rarg)
+{
+	pt_entry_t **arg = (pt_entry_t **)rarg;
+	*arg = pte;
+}
+
+/*
+ *	Return the VPN0-level PTE slot for a virtual address.
+ *	Only supports 4KiB page mappings.
+ *
+ *	When create is BOOT_ALLOC/PAGE_GRAB, missing intermediate
+ *	page tables are allocated as necessary to reach the VPN0 PTE.
+ *
+ *	When create is NO_CREATE, missing intermediate page tables
+ *	are not allocated. NULL is returned if the VPN0 PTE
+ *	cannot be reached.
+ *
+ *	TODO: A leaf PTE encountered at VPN2 or VPN1 causes a panic.
+ *	Supporting megapage or gigapage mappings requires an
+ *	extended implementation, see the comment on function
+ *	pmap_walk_range.
+ */
+static pt_entry_t *
+pmap_get_leaf(pmap_t pmap, vm_offset_t va, pmap_create_flag_t create)
+{
+	pt_entry_t *entry = NULL;
+
+	pmap_walk_range(pmap, va, va + PAGE_SIZE,
+			create, pmap_get_leaf_walk, &entry);
+
+	return entry;
 }
 
 vm_offset_t
@@ -69,7 +223,7 @@ pmap_grab_page(void)
 	vm_offset_t page;
 
 	if (heap_end - heap_start < PAGE_SIZE)
-		panic("Not enough memory to initialize Mach");
+		panic("pmap: not enough memory to initialize Mach");
 
 	page = heap_start;
 	heap_start += PAGE_SIZE;
@@ -141,7 +295,7 @@ pmap_bootstrap(void)
 	kernel_phys_start = (vm_offset_t) &__text_start;
 	kernel_phys_end = (vm_offset_t) &_end;
 	if (trunc_l1(kernel_phys_start) != kernel_phys_start)
-		panic("riscv64: kernel image is not superpage aligned");
+		panic("pmap: kernel image is not superpage aligned");
 
 	/* Cover the kernel image with a whole number of superpages.  */
 	num_kernel_pages = (unsigned int)
@@ -208,11 +362,12 @@ pmap_bootstrap(void)
 	root[lin2vpn2(0x10000000UL)] =
 		pa_to_pte((phys_addr_t) 0) | RISCV_PTE_LEAF_RWX;
 
-	kernel_pmap->root_table = root;
-
 	/* Activate Sv39.  */
 	satp_write(satp_sv39((phys_addr_t) root));
 	sfence_vma();
+
+	kernel_pmap = &kernel_pmap_store;
+	kernel_pmap->root_table = (pt_entry_t *) phystokv(root);
 
 	/*
 	 *	The kernel map starts right after the virtual range
@@ -221,6 +376,14 @@ pmap_bootstrap(void)
 	kernel_virtual_start = KERNEL_MAP_BASE
 			       + (vm_offset_t) num_kernel_pages * RISCV_L1_SPAN;
 	kernel_virtual_end = VM_MAX_KERNEL_ADDRESS;
+
+	/*
+	 *	WARNING: from this point onwards, do not call the
+	 *	pmap_grab_page function anymore. The responsibility
+	 *	of managing the physical memory has been handed over
+	 *	to the VM subsystem.
+	 */
+	vm_page_load_heap(VM_PAGE_SEG_DMA, heap_start, heap_end);
 }
 
 void
@@ -233,7 +396,9 @@ pmap_virtual_space(vm_offset_t *start, vm_offset_t *end)
 void
 pmap_init(void)
 {
-	panic("riscv64: pmap_init not implemented");
+	/*
+	 *	TODO: What should we put here?
+	 */
 }
 
 pmap_t
@@ -259,14 +424,44 @@ pmap_reference(pmap_t pmap)
 
 void
 pmap_enter(pmap_t pmap, vm_offset_t va, phys_addr_t pa,
-	   vm_prot_t prot, boolean_t wired)
+           vm_prot_t prot, boolean_t wired)
 {
-	(void) pmap;
-	(void) va;
-	(void) pa;
-	(void) prot;
-	(void) wired;
-	panic("riscv64: pmap_enter not implemented");
+	pt_entry_t *pte;
+	pt_entry_t flags = RISCV_PTE_V | RISCV_PTE_A;
+
+	if (pmap != kernel_pmap)
+		panic("pmap_enter: user mappings not implemented");
+
+	if ((va & PAGE_MASK) || (pa & PAGE_MASK))
+		panic("pmap_enter: unaligned address");
+
+	if (prot & VM_PROT_READ)
+		flags |= RISCV_PTE_R;
+	if (prot & VM_PROT_WRITE)
+		flags |= RISCV_PTE_W | RISCV_PTE_D;
+	if (prot & VM_PROT_EXECUTE)
+		flags |= RISCV_PTE_X;
+
+	if ((flags & RISCV_PTE_W) && !(flags & RISCV_PTE_R))
+		panic("pmap_enter: invalid write-only mapping");
+
+	if (!RISCV_PTE_IS_LEAF(flags))
+		panic("pmap_enter: invalid permissions");
+
+	pte = pmap_get_leaf(pmap, va,
+			    vm_page_ready() ? PAGE_GRAB : BOOT_ALLOC);
+
+	if (*pte & RISCV_PTE_V)
+		panic("pmap_enter: replacement not implemented");
+
+	*pte = pa_to_pte(pa) | flags;
+
+	pmap->stats.resident_count++;
+	if (wired)
+		pmap->stats.wired_count++;
+
+	/* Flush hardware VMA cache, as we just updated it. */
+	sfence_vma();
 }
 
 void
@@ -306,12 +501,21 @@ pmap_change_wiring(pmap_t pmap, vm_offset_t va, boolean_t wired)
 	panic("riscv64: pmap_change_wiring not implemented");
 }
 
+/*
+ *	TODO: A leaf PTE encountered at VPN2 or VPN1 causes a panic.
+ *	Supporting megapage or gigapage mappings requires an
+ *	extended implementation, see the comment on function
+ *	pmap_walk_range.
+ */
 phys_addr_t
 pmap_extract(pmap_t pmap, vm_offset_t va)
 {
-	(void) pmap;
-	(void) va;
-	panic("riscv64: pmap_extract not implemented");
+	pt_entry_t *pte = pmap_get_leaf(pmap, trunc_page(va), NO_CREATE);
+
+	if (pte == NULL || !(*pte & RISCV_PTE_V))
+		return 0;
+
+	return pte_to_pa(*pte) + (va & PAGE_MASK);
 }
 
 void
@@ -355,15 +559,66 @@ pmap_pageable(pmap_t pmap, vm_offset_t start, vm_offset_t end,
 	(void) pageable;
 }
 
+typedef struct
+{
+	vm_offset_t virt_start;
+	phys_addr_t phys_start;
+	pt_entry_t flags;
+} pmap_map_bd_walk_t;
+
+static void
+pmap_map_bd_walk(vm_offset_t va, pt_entry_t *pte, void *rarg)
+{
+	pmap_map_bd_walk_t *arg = (pmap_map_bd_walk_t *) rarg;
+	phys_addr_t pa = arg->phys_start
+		+ (phys_addr_t)(va - arg->virt_start);
+
+	if (*pte & RISCV_PTE_V)
+		panic("pmap: leaf PTE is occupied");
+
+	*pte = pa_to_pte(pa) | arg->flags;
+}
+
 vm_offset_t
 pmap_map_bd(vm_offset_t virt, phys_addr_t start, phys_addr_t end,
 	    vm_prot_t prot)
 {
-	(void) virt;
-	(void) start;
-	(void) end;
-	(void) prot;
-	panic("riscv64: pmap_map_bd not implemented");
+	pt_entry_t flags = RISCV_PTE_V | RISCV_PTE_A;
+	pmap_map_bd_walk_t arg;
+
+	if ((start & PAGE_MASK) || (end & PAGE_MASK))
+		panic("pmap: unaligned physical range");
+
+	if (end < start)
+		panic("pmap: invalid physical range");
+
+	if (end == start)
+		return virt;
+
+	if (prot & VM_PROT_READ)
+		flags |= RISCV_PTE_R;
+	if (prot & VM_PROT_WRITE)
+		flags |= RISCV_PTE_W | RISCV_PTE_D;
+	if (prot & VM_PROT_EXECUTE)
+		flags |= RISCV_PTE_X;
+
+	if ((flags & RISCV_PTE_W) && !(flags & RISCV_PTE_R))
+		panic("pmap: invalid write-only mapping");
+
+	if (!(flags & RISCV_PTE_X) && !(flags & RISCV_PTE_W)
+	    && !(flags & RISCV_PTE_R))
+		panic("pmap: invalid mapping");
+
+	arg.virt_start = virt;
+	arg.phys_start = start;
+	arg.flags = flags;
+	pmap_walk_range(kernel_pmap, virt, (end - start) + virt,
+			vm_page_ready() ? PAGE_GRAB : BOOT_ALLOC,
+			pmap_map_bd_walk, &arg);
+
+	/* Flush hardware VMA cache, as we just updated it. */
+	sfence_vma();
+	return virt + (end - start);
 }
 
 pmap_mapwindow_t *
