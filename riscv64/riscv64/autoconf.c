@@ -49,7 +49,7 @@ extern struct bus_driver ns16550_driver;
 
 static const struct ns16550_config nsuart0_config = {
  /* reg_shift    reg_io_width  clock_freq   baud_rate  irq */
-            0,              1,    3686400,     115200,  10
+            2,              4,          0,          0,  32
 };
 #endif /* NNS16550 */
 
