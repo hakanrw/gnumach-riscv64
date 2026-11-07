@@ -178,7 +178,7 @@ pmap_walk_range(pmap_t pmap, vm_offset_t virt, vm_offset_t vend,
 
 			tmp = (pt_entry_t *) phystokv(pte_to_pa(*tmp));
 			ppage = &tmp[i & RISCV_VPN_MASK];
-		} while (false);
+		} while (FALSE);
 
 		va = virt + ((vm_offset_t)(i - page_start) << PAGE_SHIFT);
 		visit(va, ppage, arg);
