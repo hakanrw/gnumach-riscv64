@@ -89,4 +89,6 @@
 #define scause_read()		csr_read(scause)
 #define stval_read()		csr_read(stval)
 
+#define time_read()		csr_read(time)
+
 #endif	/* _RISCV64_PROC_REG_H_ */

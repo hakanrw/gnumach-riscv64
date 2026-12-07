@@ -35,7 +35,6 @@
  * Address to hold AP boot code, held in ASM
  */
 extern phys_addr_t apboot_addr;
-
 /*
  * Find devices.  The system is alive.
  */
@@ -46,6 +45,7 @@ extern void machine_idle (int cpu);
 
 extern void resettodr (void);
 
+extern uint32_t timebase_frequency;
 extern void startrtclock (void);
 
 /*

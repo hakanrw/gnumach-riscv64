@@ -105,6 +105,7 @@ struct multiboot_raw_info boot_info;
 
 /* Command line supplied to kernel.  */
 char *kernel_cmdline = "";
+uint32_t timebase_frequency = 10000000;
 
 extern char	version[];
 
@@ -176,14 +177,21 @@ register_boot_data(const struct multiboot_raw_info *mbi)
 #endif /* MACH_HYP */
 
 static void
-early_dtb_walk_visit_node(dtb_node_t node,
-			  dtb_ranges_map_t map)
+early_dtb_walk_visit_node(dtb_node_t node)
 {
 	struct dtb_node child;
-	struct dtb_ranges_map nmap;
-	boolean_t have_nmap = FALSE;
+	struct dtb_prop prop;
+	vm_size_t off = 0;
 
-	/* TODO: implement */
+	if (!strcmp(node->name, "cpus")) {
+		prop = dtb_node_find_prop(node, "timebase-frequency");
+		if (!DTB_IS_SENTINEL(prop) && prop.length == 4)
+			timebase_frequency = dtb_prop_read_cells(&prop, 1, &off);
+	}
+
+	dtb_for_each_child (*node, child) {
+		early_dtb_walk_visit_node(&child);
+	}
 }
 
 static void
@@ -210,7 +218,7 @@ early_dtb_walk(void)
 				pmap_discover_physical_memory(&node);
 			}
 		}
-		early_dtb_walk_visit_node(&node, NULL);
+		early_dtb_walk_visit_node(&node);
 	}
 }
 
