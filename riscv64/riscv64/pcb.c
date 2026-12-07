@@ -31,7 +31,6 @@
 #include <mach/kern_return.h>
 #include <mach/thread_status.h>
 #include <mach/exec/exec.h>
-#include <mach/xen.h>
 
 #include "vm_param.h"
 #include <kern/counters.h>
@@ -99,30 +98,6 @@ vm_offset_t stack_detach(thread_t thread)
 	thread->kernel_stack = 0;
 
 	return stack;
-}
-
-#if	NCPUS > 1
-#define	curr_gdt(mycpu)		(mp_gdt[mycpu])
-#define	curr_ktss(mycpu)	(mp_ktss[mycpu])
-#else
-#define	curr_gdt(mycpu)		((void)(mycpu), gdt)
-#define	curr_ktss(mycpu)	((void)(mycpu), (struct task_tss *)&ktss)
-#endif
-
-#define	gdt_desc_p(mycpu,sel) \
-	((struct real_descriptor *)&curr_gdt(mycpu)[sel_idx(sel)])
-
-void switch_ktss(pcb_t pcb)
-{
-	panic("TODO: not implemented");
-}
-
-/* If NEW_IOPB is not null, the SIZE denotes the number of bytes in
-   the new bitmap.  Expects iopb_lock to be held.  */
-void
-update_ktss_iopb (unsigned char *new_iopb, io_port_t size)
-{
-	panic("TODO: not implemented");
 }
 
 /*

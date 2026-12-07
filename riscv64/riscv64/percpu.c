@@ -14,9 +14,12 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
+
+#include <kern/debug.h>
+#include <kern/cpu_number.h>
+
 #include <riscv64/smp.h>
 #include <riscv64/pic.h>
-#include <kern/cpu_number.h>
 #include <riscv64/percpu.h>
 
 struct percpu percpu_array[NCPUS] = {0};
@@ -24,9 +27,8 @@ struct percpu percpu_array[NCPUS] = {0};
 #ifndef MACH_XEN
 void init_percpu(int cpu)
 {
-	/* TODO: implement */
+    panic("TODO: not implemented");
     percpu_array[cpu].self = &percpu_array[cpu];
-	    percpu_array[cpu].apic_id = 0; /* TODO: implement apic_id; */
 	    percpu_array[cpu].cpu_id = cpu;
 }
 #endif

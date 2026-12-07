@@ -26,7 +26,6 @@
 int smp_init(void);
 void smp_remote_ast(unsigned logical_id);
 void smp_pmap_update(unsigned logical_id);
-int smp_startup_cpus(unsigned bsp_apic_id, phys_addr_t start_eip);
 
 /*
  * pause instruction is a NOP on cores that do not implement it,
@@ -37,6 +36,5 @@ int smp_startup_cpus(unsigned bsp_apic_id, phys_addr_t start_eip);
  * for a NOP operation.
  */
 #define cpu_pause() asm volatile (".word 0x0100000f" : : : "memory")
-#define STARTUP_VECTOR_SHIFT	(20 - 8)
 
 #endif

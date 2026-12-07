@@ -532,6 +532,7 @@ void
 pmap_collect(pmap_t pmap)
 {
 	(void) pmap;
+	panic("riscv64: pmap_collect not implemented");
 }
 
 int
@@ -539,6 +540,7 @@ pmap_whatis(pmap_t pmap, vm_offset_t va)
 {
 	(void) pmap;
 	(void) va;
+	panic("riscv64: pmap_whatis not implemented");
 	return 0;
 }
 
@@ -557,6 +559,7 @@ pmap_deactivate(pmap_t pmap, thread_t thread, int cpu)
 	(void) pmap;
 	(void) thread;
 	(void) cpu;
+	panic("riscv64: pmap_deactivate not implemented");
 }
 
 void
@@ -567,6 +570,7 @@ pmap_pageable(pmap_t pmap, vm_offset_t start, vm_offset_t end,
 	(void) start;
 	(void) end;
 	(void) pageable;
+	panic("riscv64: pmap_pageable not implemented");
 }
 
 typedef struct
@@ -649,12 +653,14 @@ void
 pmap_clear_modify(phys_addr_t pa)
 {
 	(void) pa;
+	panic("riscv64: pmap_clear_modify not implemented");
 }
 
 boolean_t
 pmap_is_modified(phys_addr_t pa)
 {
 	(void) pa;
+	panic("riscv64: pmap_is_modify not implemented");
 	return FALSE;
 }
 
@@ -662,11 +668,13 @@ void
 pmap_clear_reference(phys_addr_t pa)
 {
 	(void) pa;
+	panic("riscv64: pmap_clear_reference not implemented");
 }
 
 boolean_t
 pmap_is_referenced(phys_addr_t pa)
 {
 	(void) pa;
+	panic("riscv64: pmap_is_referenced not implemented");
 	return FALSE;
 }

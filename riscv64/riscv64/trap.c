@@ -90,32 +90,6 @@ user_page_fault_continue(kern_return_t kr)
 }
 
 
-static char *trap_type[] = {
-	"Divide error",
-	"Debug trap",
-	"NMI",
-	"Breakpoint",
-	"Overflow",
-	"Bounds check",
-	"Invalid opcode",
-	"No coprocessor",
-	"Double fault",
-	"Coprocessor overrun",
-	"Invalid TSS",
-	"Segment not present",
-	"Stack bounds",
-	"General protection",
-	"Page fault",
-	"(reserved)",
-	"Coprocessor error"
-};
-#define TRAP_TYPES (sizeof(trap_type)/sizeof(trap_type[0]))
-
-char *trap_name(unsigned int trapnum)
-{
-	return trapnum < TRAP_TYPES ? trap_type[trapnum] : "(unknown)";
-}
-
 /*
  * Trap from kernel mode.  Only page-fault errors are recoverable,
  * and then only in special circumstances.  All other errors are
@@ -151,10 +125,8 @@ int user_trap(struct riscv64_saved_state *regs)
 	panic("TODO: not implemented");
 }
 
-#define	V86_IRET_PENDING 0x4000
 
 /*
- * Handle exceptions for i386.
  *
  * If we are an AT bus machine, we must turn off the AST for a
  * delayed floating-point exception.
@@ -201,9 +173,3 @@ db_debug_all_traps (boolean_t enable)
 }
 
 #endif	/* MACH_KDB */
-
-void handle_double_fault(struct riscv64_saved_state *regs)
-{
-	/* dump_ss(regs); */ /* TODO: implement */
-	panic("DOUBLE FAULT! This is critical\n");
-}

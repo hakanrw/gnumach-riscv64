@@ -137,45 +137,6 @@ struct riscv64_fpsave_state {
 };
 
 /*
- *	riscv64_interrupt_state:
- *
- *	This structure describes the set of registers that must
- *	be pushed on the current ring-0 stack by an interrupt before
- *	we can switch to the interrupt stack.
- */
-
-struct riscv64_interrupt_state {
-	/* User registers saved during interrupt/exception */
-	unsigned long	s5;	/* Saved register (x21) */
-	unsigned long	s4;	/* Saved register (x20) */
-	unsigned long	s3;	/* Saved register (x19) */
-	unsigned long	s2;	/* Saved register (x18) */
-	unsigned long	a7;	/* Function argument (x17) */
-	unsigned long	a6;	/* Function argument (x16) */
-	unsigned long	a5;	/* Function argument (x15) */
-	unsigned long	a4;	/* Function argument (x14) */
-	unsigned long	a3;	/* Function argument (x13) */
-	unsigned long	a2;	/* Function argument (x12) */
-	unsigned long	a1;	/* Function argument / return value (x11) */
-	unsigned long	a0;	/* Function argument / return value (x10) */
-	unsigned long	s1;	/* Saved register (x9) */
-	unsigned long	fp;	/* Saved register / frame pointer (x8) */
-	unsigned long	t2;	/* Temporary register (x7) */
-	unsigned long	t1;	/* Temporary register (x6) */
-	unsigned long	t0;	/* Temporary register (x5) */
-	unsigned long	tp;	/* Thread pointer (x4) */
-	unsigned long	gp;	/* Global pointer (x3) */
-	unsigned long	sp;	/* Stack pointer (x2) */
-	unsigned long	ra;	/* Return address (x1) */
-
-	/* Control/status registers */
-	unsigned long	sepc;	/* Supervisor Exception Program Counter */
-	unsigned long	sstatus;/* Supervisor Status Register */
-	unsigned long	scause;	/* Supervisor Cause Register */
-	unsigned long	stval;	/* Supervisor Trap Value */
-};
-
-/*
  *	riscv64_machine_state:
  *
  *	This structure corresponds to special machine state.
@@ -183,26 +144,15 @@ struct riscv64_interrupt_state {
  */
 
 struct riscv64_machine_state {
-	struct user_ldt	*	ldt;
 	struct riscv64_fpsave_state *ifps;
 	struct riscv64_debug_state ids;
 };
 
 typedef struct pcb {
-	/* START of the exception stack.
-	 * NOTE: this area is used as exception stack when switching
-	 * CPL, and it MUST be big enough to save the thread state and
-	 * switch to a proper stack area, even considering recursive
-	 * exceptions, otherwise it could corrupt nearby memory */
-	struct riscv64_interrupt_state iis[2];	/* interrupt and NMI */
-	unsigned long pad;	   /* ensure exception stack is aligned to 16 */
-
 	struct riscv64_saved_state iss;
 
-	/* END of exception stack*/
 	struct riscv64_machine_state ims;
 	decl_simple_lock_data(, lock)
-	unsigned short init_control;		/* Initial FPU control to set */
 #ifdef LINUX_DEV
 	void *data;
 #endif /* LINUX_DEV */

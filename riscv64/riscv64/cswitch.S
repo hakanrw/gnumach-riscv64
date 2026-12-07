@@ -31,20 +31,21 @@
 #include <riscv64/cpu_number.h>
 
 /*
- * Context switch routines for i386.
+ * Context switch routines for riscv64.
  */
 
 ENTRY(Load_context)
 	/* TODO: implement */
-/*
- *	This really only has to save registers
- *	when there is no explicit continuation.
- */
+	call panic_on_asmstub
 
 ENTRY(Switch_context)
 	/* TODO: implement */
+	call panic_on_asmstub
+
 ENTRY(Thread_continue)
 	/* TODO: implement */
+	call panic_on_asmstub
+
 #if	NCPUS > 1
 /*
  * void switch_to_shutdown_context(thread_t thread,
@@ -61,4 +62,5 @@ ENTRY(Thread_continue)
  */
 ENTRY(switch_to_shutdown_context)
 	/* TODO: implement */
+	call panic_on_asmstub
 #endif	/* NCPUS > 1 */

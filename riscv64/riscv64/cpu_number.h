@@ -32,43 +32,15 @@
 
 #if	NCPUS > 1
 
-#define MY(stm)		%gs:PERCPU_##stm
-/* TODO: implement */
-#define	CX(addr, reg)	addr
-/* TODO: implement */
-/* Slow version, always works */
-#define	CPU_NUMBER_NO_STACK(reg)
-/* TODO: implement */
-/* Never call CPU_NUMBER_NO_GS(%esi) */
-#define CPU_NUMBER_NO_GS(reg)
-/* TODO: implement */
-/* Fastest version, requires gs being set up */
-#define CPU_NUMBER(reg)
-/* TODO: implement */
 #ifndef __ASSEMBLER__
 #include <kern/cpu_number.h>
-#include <riscv64/apic.h>
 #include <riscv64/percpu.h>
-
-static inline int cpu_number_slow(void)
-{
-	return cpu_id_lut[apic_get_current_cpu()];
-}
 
 static inline int cpu_number(void)
 {
 	return percpu_get(int, cpu_id);
 }
 #endif
-
-#else	/* NCPUS == 1 */
-
-#define MY(stm)		(percpu_array + PERCPU_##stm)
-
-#define	CPU_NUMBER_NO_STACK(reg)
-#define	CPU_NUMBER_NO_GS(reg)
-#define	CPU_NUMBER(reg)
-#define	CX(addr,reg)	addr
 
 #endif	/* NCPUS == 1 */
 

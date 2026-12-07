@@ -58,7 +58,6 @@ WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 #if !defined(__ASSEMBLER__)
 extern void picinit (void);
-extern int curr_pic_mask;
 extern void intnull(int unit);
 extern void mask_irq (unsigned int irq_nr);
 extern void unmask_irq (unsigned int irq_nr);

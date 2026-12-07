@@ -1,4 +1,4 @@
-/* Data types for machine specific parts of tasks on i386.
+/* Data types for machine specific parts of tasks.
 
    Copyright (C) 2002, 2007 Free Software Foundation, Inc.
 
@@ -24,24 +24,13 @@
 #define _RISCV64_TASK_H_
 
 #include <kern/kern_types.h>
-#include <kern/slab.h>
 
 /* The machine specific data of a task.  */
 struct machine_task
 {
-  /* A lock protecting iopb_size and iopb.  */
-  decl_simple_lock_data (, iopb_lock);
-
-  /* The highest I/O port number enabled.  */
-  int iopb_size;
-
-  /* The I/O permission bitmap.  */
-  unsigned char *iopb;
 };
 typedef struct machine_task machine_task_t;
 
-
-extern struct kmem_cache machine_task_iopb_cache;
 
 /* Initialize the machine task module.  The function is called once at
    start up by task_init in kern/task.c.  */

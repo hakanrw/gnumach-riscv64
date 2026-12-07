@@ -24,7 +24,6 @@
  * the rights to redistribute these changes.
  */
 /*
- * Device switch for i386 AT bus.
  */
 
 #include <mach/machine/vm_types.h>

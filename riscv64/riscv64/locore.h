@@ -34,15 +34,6 @@ struct recovery {
 extern struct recovery recover_table[];
 extern struct recovery recover_table_end[];
 
-/*
- * Recovery from Successful fault in copyout does not
- * return directly - it retries the pte check, since
- * the 386 ignores write protection in kernel mode.
- */
-extern struct recovery retry_table[];
-extern struct recovery retry_table_end[];
-
-
 extern int call_continuation (continuation_t continuation);
 
 extern int copyin (const void *userbuf, void *kernelbuf, size_t cn);
@@ -56,12 +47,9 @@ static inline int copyoutmsg (const void *kernelbuf, void *userbuf, size_t cn) {
 }
 #endif
 
-extern int inst_fetch (int eip, int cs);
-
 extern void cpu_shutdown (void);
 
 extern int syscall (void);
-extern int syscall64 (void);
 
 #endif /* _MACHINE__LOCORE_H_ */
 

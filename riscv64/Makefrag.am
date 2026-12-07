@@ -98,7 +98,6 @@ nodist_libkernel_a_SOURCES += \
 	riscv64/riscv64/mach_riscv64.server.h \
 	riscv64/riscv64/mach_riscv64.server.c \
 	riscv64/riscv64/mach_riscv64.server.msgids
-#	i386/i386/mach_i386.server.defs
 
 nodist_libkernel_a_SOURCES += \
 	riscv64/riscv64/riscv64asm.h

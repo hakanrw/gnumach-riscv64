@@ -31,27 +31,6 @@
 
 #if MULTIPROCESSOR
 
-/*
- * The descriptor tables are together in a structure
- * allocated one per processor (except for the boot processor).
- */
-struct mp_desc_table {
-	/* TODO: implement */
-};
-
-/*
- * They are pointed to by a per-processor array.
- */
-extern struct mp_desc_table	*mp_desc_table[NCPUS];
-
-extern uint8_t solid_intstack[];
-
-/*
- * Each CPU calls this routine to set up its descriptor tables.
- */
-extern int mp_desc_init(int);
-
-
 extern void interrupt_processor(int cpu);
 
 

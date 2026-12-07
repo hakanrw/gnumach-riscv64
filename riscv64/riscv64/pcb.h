@@ -30,7 +30,6 @@
 #include <mach/exec/exec.h>
 #include <mach/thread_status.h>
 #include <machine/thread.h>
-#include <machine/io_perm.h>
 
 extern void pcb_init (task_t parent_task, thread_t thread);
 
@@ -70,10 +69,6 @@ extern void stack_attach (
    void (*continuation)(thread_t));
 
 extern vm_offset_t stack_detach (thread_t thread);
-
-extern void switch_ktss (pcb_t pcb);
-
-extern void update_ktss_iopb (unsigned char *new_iopb, io_port_t size);
 
 extern thread_t Load_context (thread_t new);
 

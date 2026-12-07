@@ -1,4 +1,4 @@
-/* Machine specific data for a task on i386.
+/* Machine specific data for a task.
 
    Copyright (C) 2002, 2007 Free Software Foundation, Inc.
 
@@ -20,27 +20,13 @@
    with this program; if not, write to the Free Software Foundation, Inc.,
    51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.  */
 
-#include <kern/lock.h>
-#include <mach/mach_types.h>
-#include <kern/slab.h>
-#include <kern/task.h>
 #include <machine/task.h>
-
-#include <machine/io_perm.h>
-
-
-/* TODO: check/implement */
-/* The cache which holds our IO permission bitmaps.  */
-struct kmem_cache machine_task_iopb_cache;
-
 
 /* Initialize the machine task module.  The function is called once at
    start up by task_init in kern/task.c.  */
 void
 machine_task_module_init (void)
 {
-  kmem_cache_init (&machine_task_iopb_cache, "i386_task_iopb", IOPB_BYTES, 0,
-		   NULL, 0);
 }
 
 
@@ -48,9 +34,6 @@ machine_task_module_init (void)
 void
 machine_task_init (task_t task)
 {
-  task->machine.iopb_size = 0;
-  task->machine.iopb = 0;
-  simple_lock_init (&task->machine.iopb_lock);
 }
 
 
@@ -59,9 +42,6 @@ machine_task_init (task_t task)
 void
 machine_task_terminate (const task_t task)
 {
-  if (task->machine.iopb)
-    kmem_cache_free (&machine_task_iopb_cache,
-		     (vm_offset_t) task->machine.iopb);
 }
 
 
@@ -70,12 +50,4 @@ machine_task_terminate (const task_t task)
 void
 machine_task_collect (task_t task)
 {
-  simple_lock (&task->machine.iopb_lock);
-  if (task->machine.iopb_size == 0 && task->machine.iopb)
-    {
-      kmem_cache_free (&machine_task_iopb_cache,
-		       (vm_offset_t) task->machine.iopb);
-      task->machine.iopb = 0;
-    }
-  simple_unlock (&task->machine.iopb_lock);
 }

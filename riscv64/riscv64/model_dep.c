@@ -29,7 +29,6 @@
  *
  *	Copyright (C) 1986, Avadis Tevanian, Jr., Michael Wayne Young
  *
- *	Basic initialization for I386 - ISA bus machines.
  */
 
 #include <inttypes.h>
@@ -43,7 +42,6 @@
 #include <mach/machine.h>
 #include <mach/machine/multiboot.h>
 #include <mach/boolean.h>
-#include <mach/xen.h>
 
 #include <kern/assert.h>
 #include <kern/cpu_number.h>
@@ -60,60 +58,17 @@
 #include <riscv64/model_dep.h>
 #include <riscv64/db_interface.h>
 
-#ifdef	MACH_XEN
-#include <xen/console.h>
-#include <xen/store.h>
-#include <xen/evt.h>
-#include <xen/xen.h>
-#endif	/* MACH_XEN */
-
 #if	ENABLE_IMMEDIATE_CONSOLE
 #include "immc.h"
 #endif	/* ENABLE_IMMEDIATE_CONSOLE */
 
-/* Location of the kernel's symbol table.
-   Both of these are 0 if none is available.  */
-#if MACH_KDB
-#include <ddb/db_sym.h>
-#include <riscv64/db_interface.h>
-
-/* ELF section header */
-static unsigned elf_shdr_num;
-static vm_size_t elf_shdr_size;
-static vm_offset_t elf_shdr_addr;
-static unsigned elf_shdr_shndx;
-
-#endif /* MACH_KDB */
-
-#define RESERVED_BIOS 0x10000
-
-/* A copy of the multiboot info structure passed by the boot loader.  */
-#ifdef MACH_XEN
-struct start_info boot_info;
-#ifdef MACH_PSEUDO_PHYS
-unsigned long *mfn_list;
-#if VM_MIN_KERNEL_ADDRESS != LINEAR_MIN_KERNEL_ADDRESS
-unsigned long *pfn_list = (void*) PFN_LIST;
-#endif
-#endif	/* MACH_PSEUDO_PHYS */
-#if VM_MIN_KERNEL_ADDRESS != LINEAR_MIN_KERNEL_ADDRESS
-unsigned long la_shift = VM_MIN_KERNEL_ADDRESS;
-#endif
-#else	/* MACH_XEN */
 struct multiboot_raw_info boot_info;
-#endif	/* MACH_XEN */
 
 /* Command line supplied to kernel.  */
 char *kernel_cmdline = "";
 uint32_t timebase_frequency = 10000000;
 
 extern char	version[];
-
-/* Realmode relocated jmp */
-extern uint32_t apboot_jmp_offset;
-
-/* If set, reboot the system on ctrl-alt-delete.  */
-boolean_t	rebootflag = FALSE;	/* exported to kdintr */
 
 #ifdef LINUX_DEV
 extern void linux_init(void);
@@ -132,12 +87,12 @@ void machine_init(void)
 /* Conserve power on processor CPU.  */
 void machine_idle (int cpu)
 {
-	/* TODO: implement */
+	panic("TODO: not implemented");
 }
 
 void machine_relax (void)
 {
-	/* TODO: implement */
+	panic("TODO: not implemented");
 }
 
 /*
@@ -145,7 +100,7 @@ void machine_relax (void)
  */
 void halt_cpu(void)
 {
-	/* TODO: implement */
+	panic("TODO: not implemented");
 }
 
 /*
@@ -153,7 +108,7 @@ void halt_cpu(void)
  */
 void halt_all_cpus(boolean_t reboot)
 {
-	/* TODO: implement */
+	panic("TODO: not implemented");
 }
 
 void db_halt_cpu(void)
@@ -165,16 +120,6 @@ void db_reset_cpu(void)
 {
 	halt_all_cpus(1);
 }
-
-#ifndef	MACH_HYP
-
-static void
-register_boot_data(const struct multiboot_raw_info *mbi)
-{
-	/* TODO: implement */
-}
-
-#endif /* MACH_HYP */
 
 static void
 early_dtb_walk_visit_node(dtb_node_t node)
@@ -258,30 +203,36 @@ timemmap(dev_t dev, vm_offset_t off, vm_prot_t prot)
 	extern time_value_t *mtime;
 
 	if (prot & VM_PROT_WRITE) return (-1);
-	/* TODO: implement */
+	panic("TODO: not implemented");
 }
 
 void
 startrtclock(void)
 {
-	/* TODO: implement */
+	panic("TODO: not implemented");
 }
 
 void
 inittodr(void)
 {
-	/* TODO: implement */
+	panic("TODO: not implemented");
 }
 
 void
 resettodr(void)
 {
-	/* TODO: implement */
+	panic("TODO: not implemented");
 }
 
 boolean_t
 init_alloc_aligned(vm_size_t size, vm_offset_t *addrp)
 {
-	/* TODO: implement */
+	panic("TODO: not implemented");
 	return FALSE;
+}
+
+void
+panic_on_asmstub(void)
+{
+	panic("Panicking on unimplemented assembly stub.");
 }

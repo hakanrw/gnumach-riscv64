@@ -33,8 +33,6 @@
 #include <riscv64/thread.h>
 #include <mach/mach_types.h>
 
-char *trap_name(unsigned int trapnum);
-
 unsigned int interrupted_pc(thread_t);
 
 void
