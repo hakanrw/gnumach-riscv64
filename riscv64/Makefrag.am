@@ -52,7 +52,6 @@ libkernel_a_SOURCES += \
 	riscv64/riscv64/pmap.h \
 	riscv64/riscv64/pcb.c \
 	riscv64/riscv64/pcb.h \
-	riscv64/riscv64/spl.S \
 	riscv64/riscv64/spl.h \
 	riscv64/riscv64/irq.c \
 	riscv64/riscv64/irq.h \

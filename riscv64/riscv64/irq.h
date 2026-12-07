@@ -15,6 +15,7 @@
 #ifndef _I386_IRQ_H
 #define _I386_IRQ_H
 
+#include <riscv64/ipl.h>
 #include <riscv64/pic.h>
 
 typedef unsigned int irq_t;

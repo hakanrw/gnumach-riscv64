@@ -42,6 +42,21 @@
 	asm volatile ("csrw " #csr ", %0" :: "r" (__val));	\
 })
 
+#define csr_set_most5(csr, bits)				\
+({								\
+	asm volatile ("csrsi " #csr ", %0"			\
+		      :: "i" ((unsigned long)bits));	       	\
+})
+
+#define csr_clear_most5(csr, bits)				\
+({								\
+	unsigned long __val;					\
+	asm volatile ("csrrci %0, " #csr ", %1"			\
+		      : "=r" (__val)				\
+		      : "i" ((unsigned long)bits));		\
+	__val;							\
+})
+
 #define SATP_MODE_BARE	0UL
 #define SATP_MODE_SV39	8UL
 #define SATP_MODE_SV48	9UL
