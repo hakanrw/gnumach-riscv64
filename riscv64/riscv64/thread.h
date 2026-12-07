@@ -118,6 +118,8 @@ struct riscv64_kernel_state {
 	unsigned long	s2;
 	unsigned long	s1;
 	unsigned long	fp;
+	unsigned long	sp;
+	unsigned long	ra;
 };
 
 /*

@@ -70,9 +70,16 @@ void stack_attach(
 	counter(if (++c_stacks_current > c_stacks_max)
 			c_stacks_max = c_stacks_current);
 
+	assert(thread->kernel_stack == 0);
 	thread->kernel_stack = stack;
+	STACK_IKS(stack)->ra = (long) Thread_continue;
+	STACK_IKS(stack)->s1 = (long) continuation;
+	STACK_IKS(stack)->fp = 0;
 
-	panic("TODO: not implemented");
+	/* Rounded down to 16b boundary below metadata. */
+	STACK_IKS(stack)->sp = (unsigned long) STACK_IEL(stack) & ~15UL;
+
+	STACK_IEL(stack)->saved_state = USER_REGS(thread);
 }
 
 /*
@@ -160,8 +167,6 @@ void pcb_module_init(void)
 {
 	kmem_cache_init(&pcb_cache, "pcb", sizeof(struct pcb),
 			KERNEL_STACK_ALIGN, NULL, 0);
-
-	panic("TODO: not implemented");
 }
 
 void pcb_init(task_t parent_task, thread_t thread)
@@ -181,8 +186,8 @@ void pcb_init(task_t parent_task, thread_t thread)
 	memset(pcb, 0, sizeof *pcb);
 	simple_lock_init(&pcb->lock);
 
-
-	panic("TODO: not implemented");
+	pcb->iss.sstatus = SSTATUS_UXL_64;
+        thread->pcb = pcb;
 }
 
 void pcb_terminate(thread_t thread)
